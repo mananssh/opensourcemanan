@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Poppins, Inter, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { AuthButton } from "@/components/auth-button";
 
 const poppins = Poppins({
   weight: ["400", "700"],
@@ -66,6 +67,7 @@ export default function GeetdleLayout({
               All Games
             </Link>
             <ThemeToggle />
+            <AuthButton />
           </div>
         </div>
       </header>

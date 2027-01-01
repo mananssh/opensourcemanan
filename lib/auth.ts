@@ -39,6 +39,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     session({ session, token }) {
       session.user.isOwner = Boolean(token.isOwner);
+      // Expose the stable Google account id (JWT `sub`) so features can key
+      // per-user data on an opaque id instead of the email (no PII in the DB).
+      if (token.sub) session.user.id = token.sub;
       return session;
     },
   },

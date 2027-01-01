@@ -3,6 +3,40 @@
 `/games/geetdle` — daily guessing game for Bollywood songs.
 Nested under `/games` but **does not inherit** Cabinet After Hours or Blind look.
 
+> **Revision (2026-12-31): Signed-in progress + archive badges.** Extends
+> "Quiet Marquee" — **no new mood, no new type stack, no new tokens.** Additive
+> status UI for logged-in players; anonymous play is visually unchanged.
+>
+> - **Shared auth in the header.** The global `<AuthButton/>` primitive (the same
+>   pill used on ARCD and every vertical) joins the Geetdle header next to
+>   ThemeToggle. Themed entirely by existing semantic tokens, so it reads as the
+>   quiet off-white/true-black chrome — not a new control.
+> - **Archive completion badges.** Each puzzle tile on `/games/geetdle/archive`
+>   carries a small mono status, true to the "colour only where it means
+>   something" rule — the canvas stays near-monochrome, a dot carries intent:
+>   - **Solved** → `--success` dot + `✓ N` (guess count). The only saturated
+>     colour on the tile — a win is a green feedback, like an exact tile.
+>   - **Missed / Gave up** → neutral `--wrong-ink` dot + `Missed` / `Gave up`.
+>     Deliberately *not* `--destructive` red — a past miss is calm, not alarming.
+>   - **Playing** (started, unfinished) → `--accent` dot + `Playing`.
+>   - **Unplayed** → no badge; the tile stays quiet so played ones stand out.
+>   - **Today** keeps its existing `--accent` border + `bg-accent-soft`; its
+>     status badge layers on top (e.g. a solved Today tile shows both).
+> - **Logged-out nudge.** One faint mono line under the archive subtitle —
+>   "Sign in to track which puzzles you've solved." No modal, no gate; play and
+>   the archive stay fully open to anonymous visitors (hybrid model).
+> - **Motion:** none added — status dots are static, so this is reduced-motion
+>   safe by construction. Tiles keep their existing `hover:border-accent`.
+> - **New CSS:** one `.geetdle-status` class family under `.vertical-geetdle`
+>   (dot + mono label), coloured only from existing tokens for both themes.
+>   **No new token added.**
+>
+> **Plumbing (no UI):** progress is written server-side in the guess/giveup
+> routes and gated on a server-authoritative count (signed-in → `geetdle_progress`
+> row keyed on the opaque account id; anonymous → a signed HttpOnly cookie), so a
+> tampered `guessNumber` can no longer unlock hints or the answer. The archive
+> reads the signed-in player's progress map server-side.
+
 > **Revision (2026-11-15): Gameplay UX overhaul.** Extends "Quiet Marquee" —
 > no new mood, no new type stack. Changes, all within existing tokens except one
 > new paler-amber tier:

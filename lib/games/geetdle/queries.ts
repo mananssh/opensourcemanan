@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { geetdleSongs, type GeetdleSong } from "@/db/schema";
+import { geetdleSongs, geetdleProgress, type GeetdleSong } from "@/db/schema";
 import { getPuzzleNumber } from "./rules";
 import type { BollywoodSong, CatalogSong } from "./types";
 
@@ -125,6 +125,45 @@ export function toBollywoodSong(r: GeetdleSong): BollywoodSong {
     genre: r.genre ?? "",
     youtube_url: r.youtubeUrl ?? "",
   };
+}
+
+/** A signed-in player's result for one puzzle, for the archive badges. */
+export type PuzzleProgress = {
+  solved: boolean;
+  gaveUp: boolean;
+  guessCount: number;
+  completed: boolean;
+};
+
+/**
+ * Every puzzle a signed-in player has touched, keyed by puzzle number, for the
+ * archive completion badges. Keyed on the opaque account id (session.user.id);
+ * anonymous players have no rows here (their progress lives in a signed cookie).
+ */
+export async function getUserProgress(
+  userId: string,
+): Promise<Map<number, PuzzleProgress>> {
+  const rows = await db
+    .select({
+      puzzleNumber: geetdleProgress.puzzleNumber,
+      solved: geetdleProgress.solved,
+      gaveUp: geetdleProgress.gaveUp,
+      guessCount: geetdleProgress.guessCount,
+      completedAt: geetdleProgress.completedAt,
+    })
+    .from(geetdleProgress)
+    .where(eq(geetdleProgress.userId, userId));
+
+  const map = new Map<number, PuzzleProgress>();
+  for (const r of rows) {
+    map.set(r.puzzleNumber, {
+      solved: r.solved,
+      gaveUp: r.gaveUp,
+      guessCount: r.guessCount,
+      completed: r.completedAt !== null,
+    });
+  }
+  return map;
 }
 
 /** YouTube thumbnail for the poster hint (null if no/!parseable URL). */

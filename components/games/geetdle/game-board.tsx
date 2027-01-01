@@ -175,9 +175,22 @@ function CluesLegend() {
   );
 }
 
-/** Renders the still-possible values for a category (year collapses to a range). */
-function renderValues(cat: CategoryKey, values: string[]) {
+/** How many chips a category shows before the "+N more" expander kicks in. */
+const VALUE_CAP = 12;
+
+/**
+ * The still-possible values for one category. Long lists collapse to the first
+ * {@link VALUE_CAP} with a clickable "+N more" that reveals the rest (inside a
+ * scroll box so a big list — e.g. every possible movie — never runs off-screen).
+ * Year keeps its compact range summary. Mount is keyed by category upstream, so
+ * switching clues resets the expansion.
+ */
+function ExpandableValues({ cat, values }: { cat: CategoryKey; values: string[] }) {
+  const [expanded, setExpanded] = useState(false);
+
   if (values.length === 0) return <span className="text-faint">—</span>;
+
+  // Year is a continuous range — a span reads better than dozens of chips.
   if (cat === "year" && values.length > 6) {
     return (
       <span className="possibility-chip">
@@ -185,19 +198,32 @@ function renderValues(cat: CategoryKey, values: string[]) {
       </span>
     );
   }
-  const CAP = 12;
-  const shown = values.slice(0, CAP);
+
+  const overCap = values.length > VALUE_CAP;
+  const shown = expanded || !overCap ? values : values.slice(0, VALUE_CAP);
+
   return (
-    <>
+    <div
+      className={`flex flex-wrap gap-1.5 ${
+        expanded ? "max-h-56 overflow-y-auto pr-1" : ""
+      }`}
+    >
       {shown.map((v) => (
         <span key={v} className="possibility-chip">
           {v}
         </span>
       ))}
-      {values.length > CAP && (
-        <span className="possibility-chip more">+{values.length - CAP} more</span>
+      {overCap && (
+        <button
+          type="button"
+          onClick={() => setExpanded((e) => !e)}
+          aria-expanded={expanded}
+          className="possibility-chip more interactive"
+        >
+          {expanded ? "Show less" : `+${values.length - VALUE_CAP} more`}
+        </button>
       )}
-    </>
+    </div>
   );
 }
 
@@ -235,9 +261,11 @@ function PossibilitiesPanel({
           >
             {CATEGORY_LABELS[active]}
           </p>
-          <div className="flex flex-wrap gap-1.5">
-            {renderValues(active, possibilities.byCategory[active])}
-          </div>
+          <ExpandableValues
+            key={active}
+            cat={active}
+            values={possibilities.byCategory[active]}
+          />
         </div>
       ) : (
         <div className="flex flex-wrap gap-1.5">
