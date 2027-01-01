@@ -555,6 +555,40 @@ html.dark .vertical-games .arcd-art {
    -webkit-font-smoothing: antialiased;
  }
 
+ /* Archive completion badge — a mono status with a single intent-coloured dot.
+    Colour only where it means something; unplayed tiles carry no badge. Both
+    themes come free from the vertical's token values (no new token added). */
+ .vertical-geetdle .geetdle-status {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.3rem;
+   font-family: var(--mono-family), monospace;
+   font-size: 0.625rem;
+   letter-spacing: 0.1em;
+   text-transform: uppercase;
+   color: var(--faint);
+   white-space: nowrap;
+ }
+ .vertical-geetdle .geetdle-status .dot {
+   width: 0.5rem;
+   height: 0.5rem;
+   border-radius: 9999px;
+   background: var(--wrong-ink);
+   flex-shrink: 0;
+ }
+ .vertical-geetdle .geetdle-status.solved {
+   color: var(--success);
+ }
+ .vertical-geetdle .geetdle-status.solved .dot {
+   background: var(--success);
+ }
+ .vertical-geetdle .geetdle-status.playing {
+   color: var(--accent);
+ }
+ .vertical-geetdle .geetdle-status.playing .dot {
+   background: var(--accent);
+ }
+
  /* Category tile feedback states */
  .vertical-geetdle .category-tile {
    border-radius: calc(var(--radius) - 0.375rem);

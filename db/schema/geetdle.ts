@@ -6,6 +6,7 @@ import {
   boolean,
   timestamp,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -61,3 +62,43 @@ export const geetdleSongs = pgTable(
 
 export type GeetdleSong = typeof geetdleSongs.$inferSelect;
 export type NewGeetdleSong = typeof geetdleSongs.$inferInsert;
+
+/**
+ * Per-user daily progress — the signed-in player's record of each puzzle they
+ * finished, powering the archive completion badges and (later) streaks.
+ *
+ * Unlike Reel's `watchers`, which keys on the Google email because it needs
+ * public @handles and a follow graph, Geetdle needs only "did this account
+ * finish puzzle N?" — so rows key on `userId`, the opaque Google account id
+ * (session.user.id = JWT `sub`), and store NO email/PII. Anonymous players keep
+ * their progress in a signed cookie instead; nothing of theirs lands here.
+ *
+ * This is also the server-authoritative guess count: `guessCount` is the count
+ * the guess route trusts for hint/answer reveals (never the client's claim).
+ *
+ * - `(userId, puzzleNumber)` is unique — one row per player per puzzle.
+ * - `solved` + `completedAt` (UTC) are the streak substrate; the streak compute
+ *   lands later with no further migration.
+ */
+export const geetdleProgress = pgTable(
+  "geetdle_progress",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text().notNull(), // Google account id (JWT sub) — not the email
+    puzzleNumber: integer().notNull(),
+    solved: boolean().notNull().default(false),
+    gaveUp: boolean().notNull().default(false),
+    guessCount: integer().notNull().default(0),
+    // Set when the game ends (win, loss, or give-up); null while in progress.
+    completedAt: timestamp({ withTimezone: true }),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("geetdle_progress_user_puzzle_idx").on(t.userId, t.puzzleNumber),
+    index("geetdle_progress_user_idx").on(t.userId),
+  ],
+);
+
+export type GeetdleProgress = typeof geetdleProgress.$inferSelect;
+export type NewGeetdleProgress = typeof geetdleProgress.$inferInsert;
