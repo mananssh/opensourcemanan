@@ -1,250 +1,205 @@
-# Geetdle — design brief: "Quiet Marquee"
+# Geetdle — design brief: "Single-Screen Marquee"
 
 `/games/geetdle` — daily guessing game for Bollywood songs.
-Nested under `/games` but **does not inherit** Cabinet After Hours or Blind look.
+Nested under `/games` but **does not inherit** any sibling vertical's look.
 
-> **Revision (2026-12-31): Signed-in progress + archive badges.** Extends
-> "Quiet Marquee" — **no new mood, no new type stack, no new tokens.** Additive
-> status UI for logged-in players; anonymous play is visually unchanged.
->
-> - **Shared auth in the header.** The global `<AuthButton/>` primitive (the same
->   pill used on ARCD and every vertical) joins the Geetdle header next to
->   ThemeToggle. Themed entirely by existing semantic tokens, so it reads as the
->   quiet off-white/true-black chrome — not a new control.
-> - **Archive completion badges.** Each puzzle tile on `/games/geetdle/archive`
->   carries a small mono status, true to the "colour only where it means
->   something" rule — the canvas stays near-monochrome, a dot carries intent:
->   - **Solved** → `--success` dot + `✓ N` (guess count). The only saturated
->     colour on the tile — a win is a green feedback, like an exact tile.
->   - **Missed / Gave up** → neutral `--wrong-ink` dot + `Missed` / `Gave up`.
->     Deliberately *not* `--destructive` red — a past miss is calm, not alarming.
->   - **Playing** (started, unfinished) → `--accent` dot + `Playing`.
->   - **Unplayed** → no badge; the tile stays quiet so played ones stand out.
->   - **Today** keeps its existing `--accent` border + `bg-accent-soft`; its
->     status badge layers on top (e.g. a solved Today tile shows both).
-> - **Logged-out nudge.** One faint mono line under the archive subtitle —
->   "Sign in to track which puzzles you've solved." No modal, no gate; play and
->   the archive stay fully open to anonymous visitors (hybrid model).
-> - **Motion:** none added — status dots are static, so this is reduced-motion
->   safe by construction. Tiles keep their existing `hover:border-accent`.
-> - **New CSS:** one `.geetdle-status` class family under `.vertical-geetdle`
->   (dot + mono label), coloured only from existing tokens for both themes.
->   **No new token added.**
->
-> **Plumbing (no UI):** progress is written server-side in the guess/giveup
-> routes and gated on a server-authoritative count (signed-in → `geetdle_progress`
-> row keyed on the opaque account id; anonymous → a signed HttpOnly cookie), so a
-> tampered `guessNumber` can no longer unlock hints or the answer. The archive
-> reads the signed-in player's progress map server-side.
-
-> **Revision (2026-11-15): Gameplay UX overhaul.** Extends "Quiet Marquee" —
-> no new mood, no new type stack. Changes, all within existing tokens except one
-> new paler-amber tier:
->
-> - **Direct-board onboarding.** The separate "Play" gate is gone; players land
->   on the board with category headers visible, the search autofocused, and a
->   greyed **EXAMPLE** guess row (muted ~0.5 opacity, mono "EXAMPLE" tag) that
->   demonstrates the colour legend and clears on first input. Teaches the game
->   before the first commit.
-> - **Two amber tiers for partial hints.** New token `--partial-weak` (a paler,
->   lower-chroma amber) joins the existing strong `--partial`. New tile class
->   `.category-tile.partial-weak`. Semantics:
->   - **Year:** exact = green · within ±2 = strong amber · same decade (Δ>2) =
->     weak amber · else neutral — always with ↑↓ arrow when not exact.
->   - **Genre:** exact = green · same genre-family = strong amber · else neutral.
->     Families: Romantic↔Sad/Emotional · Dance/Party↔Item/Cabaret↔Wedding/
->     Celebration · Devotional↔Qawwali/Sufi · Classical/Ghazal↔Folk/Regional ·
->     Motivational↔Patriotic · (Rap/Hip-Hop, General, Children stand alone).
->   - **Singers:** unchanged (exact all / any-overlap = strong amber / none).
->   - **"Language" clue dropped entirely** → a tighter **5-category** board
->     (Music Director · Singer(s) · Year · Movie · Genre). Language was green on
->     every guess (Hindi-only catalog) — dead signal, removed rather than
->     replaced. Grid goes from 6 to 5 columns on desktop.
-> - **Hover "Possibilities" panel** (Stumple-style). Below the board: a surface
->   card (hairline rule, mono headers) showing, per category, the values still
->   consistent with all feedback so far, plus a **"N songs still possible"**
->   count badge in `--accent`. Hovering a category header/cell highlights that
->   column and focuses its possibilities. Computed client-side (see plumbing
->   note). Motion: 150ms fade/slide-in; none under `prefers-reduced-motion`.
-> - **"How to read the clues" instructions block** on the board: the colour
->   legend (green / strong amber / weak amber / neutral), ↑↓ meaning, the genre
->   families, Solo/Duet/Group, and a one-line hover tip.
->
-> **Plumbing (no UI):** a lean catalog (guessable fields only — no answer flag,
-> no audio/poster URLs) ships to the client via a cached API route for instant
-> local search and the client-side possibility filter. The daily answer is still
-> picked and every guess still scored server-side; the seed salt stays
-> server-only, so which row is the answer is never derivable from the payload.
->
-> **New/changed token (add to `.vertical-geetdle` + `html.dark`):**
->
-> | Token | Light | Dark | Role |
-> |-------|-------|------|------|
-> | `--partial-weak` | `#efd9a0` | `#5c4a12` | Looser-match tile (same decade) |
-> | `--partial-weak-ink` | `#5a4a16` | `#ffe99a` | Text on weak-amber tile |
-
-> **Revision (2026-11-11):** The original "Mumbai Nights" brief (saturated
-> magenta/purple jewel tones splashed across every surface) was replaced with an
-> Apple-minimalist system at the user's request. The restraint comes from the
-> canvas, not the subject — colour now lives only in the feedback tiles and the
-> single CTA, which reads more premium and keeps the six-category grid legible.
+> **Revision (2027-01-02): Full blank-canvas revamp — "Single-Screen Marquee".**
+> This brief **supersedes** the earlier "Quiet Marquee" (Apple-minimalist
+> off-white/true-black) direction **and** deletes the contradictory, abandoned
+> "Mumbai Nights" purple token table that had been left in this file as debt.
+> Driven by a new-user UX audit. New palette, type, layout, motion, backdrop
+> system, and a rebuilt Possibilities panel. Bollywood/cinema identity kept and
+> pushed much harder. Earlier "Quiet Marquee" revision notes (progress badges,
+> gameplay overhaul, two amber tiers, 5-category board, possibility filter) remain
+> **behaviourally** in force — only their *look* is replaced here.
 
 ## Mood
 
-**a dark cinema before the reel starts** — a near-silent off-white / true-black
-canvas, hairline rules, one confident crimson accent. Restrained, precise,
-unmistakably a daily ritual. The Bollywood warmth is carried by the content
-(song titles, eras, singers) rather than by loud chrome.
+**a Bombay single-screen talkies at showtime** — warm ink-black velvet and
+matinee cream, bulbs around the marquee, a marigold glow, a film still burning
+softly behind the title card. Festive, filmi, tactile — a daily *show*, not a
+quiet ritual. The restraint of the old direction is gone on purpose: the warmth
+now lives in the chrome, not only the content.
 
 ## Direction
 
-**Name:** Geetdle (गीत = "song" in Hindi)  
-**Why:** A daily puzzle people return to should feel calm and fast, not noisy.
-Apple-grade minimalism — generous whitespace, huge clean display type, pill
-controls, subtle motion — with a single saturated accent for intent.  
-**Bold risk:** near-monochrome canvas (`#fbfbfd` / `#000`) with exactly ONE
-crimson accent (`#e11d48` / `#ff375f`) used sparingly; feedback tiles are the
-only place colour appears in force (green exact · amber close · neutral wrong).  
-**Hero archetype:** oversized kinetic wordmark over a quiet canvas.
+**Name:** Single-Screen Marquee
+**Why:** A Bollywood song game should feel like walking up to a lit cinema board.
+The hero is a bulb-lit marquee wordmark with a **गीत** Devanagari lockup and a
+"Now Showing" ribbon, sitting over a burnt-in film still that rotates daily.
+**Bold risk:** a full-bleed, warm-duotone **film-still backdrop** feathered into
+the velvet behind the marquee, auto-crossfading between films — plus ticket-stub
+guess rows on a filmstrip reel.
+**Hero archetype:** **marquee / strip** — oversized lit wordmark over a cinematic
+media plane.
 
-## Palette
+## Identity rules (non-negotiable for this vertical)
 
-| Token | Light | Dark | Role |
-|-------|-------|------|------|
-| `--paper` | `#fbfbfd` | `#000000` | Canvas |
-| `--surface` | `#f3f3f6` | `#1c1c1e` | Cards, input, neutral tiles |
-| `--ink` | `#1d1d1f` | `#f5f5f7` | Primary text |
-| `--muted` / `--faint` | `#6e6e73` / `#a1a1a6` | `#a1a1a6` / `#6e6e73` | Secondary / mono labels |
-| `--accent` | `#e11d48` | `#ff375f` | CTA, links, focus ring — **used sparingly** |
-| `--success` (exact) | `#2a9d5c` | `#30d158` | Exact-match tile |
-| `--partial` (close) | `#d9a200` | `#ffd60a` | Close-match tile |
-| `--wrong` | `#d6d6db` | `#3a3a3c` | Wrong tile (neutral, not loud) |
+- **Wordmark = गीतdle.** Devanagari **गीत** (the word "song") + latin **dle**, one
+  lockup. Never "GEETDLE" in all-latin caps.
+- **"geet" is always Hindi.** Anywhere the word *geet* appears in UI copy, render
+  the Devanagari **गीत** (e.g. "Play today's गीत", "View possible गीत"), not the
+  romanised "geet".
+- **No emoji in the product.** Use **`lucide-react`** icons (already a dep) for
+  every glyph — play, list, ticket, close, etc. Emoji are for the mockup only.
+- **Star/ribbon accents** use the `★` glyph in the gold ribbon — that is type, not
+  emoji, and is allowed.
 
 ## Anti-goals
 
-- Not ARCD Cabinet After Hours (phosphor green / arcade CRT)
-- Not Blind Redacted Signal (void + hard accusation)
-- Not OSM Editorial (warm amber/sepia/cream)
-- Not the old "Mumbai Nights" (jewel tones everywhere — too loud for a daily ritual)
-- Not colour in the chrome — accent is reserved for intent (CTA + feedback tiles)
+- Not the old "Quiet Marquee" (near-monochrome off-white/true-black, colour only
+  in tiles) — this is the opposite: warm, lit, atmospheric.
+- Not the abandoned "Mumbai Nights" purple/lavender AI-gradient kit — **no purple.**
+- Not OSM Editorial (cream/oxblood/Fraunces broadsheet).
+- Not any sibling vertical (ARCD arcade CRT, Blind void).
+- Not a generic dark SaaS dashboard.
 
 ## Type
 
 | Role | Family | Role on page |
 |------|--------|--------------|
-| Display | **Poppins** (700, 800) | Game logo, song titles, category headers |
-| Body | **Inter** (400, 500) | Instructions, song search input |
-| Mono | **JetBrains Mono** | Year feedback, guess counter |
+| Display | **Bricolage Grotesque** (600–800) | Marquee wordmark, song titles, panel headers |
+| Body | **Hanken Grotesk** (400–700) | Reading, inputs, buttons, dialogue line |
+| Mono | **Space Mono** (400/700) | Micro-labels, counts, meta, frame numbers |
+| Devanagari | **Mukta** (600/700) | The **गीत** lockup and all गीत copy |
 
-Fonts wired in `app/games/geetdle/layout.tsx`.
+Wired via `next/font` in `app/games/geetdle/layout.tsx` as
+`--font-bricolage`, `--font-hanken`, `--font-space-mono`, `--font-mukta`, and
+mapped to `--display-family / --body-family / --mono-family / --deva-family`.
 
-**Rationale:** Poppins has the warmth and geometric clarity that works for both 
-Hindi and English transliterations; Inter for excellent readability; JetBrains 
-Mono for the puzzle mechanics.
+## Token overrides (OSM Editorial defaults → Geetdle "Single-Screen Marquee")
 
-## Token overrides (OSM Editorial → Geetdle "Mumbai Nights")
+Implemented under `.vertical-geetdle` (light) and `html.dark .vertical-geetdle`
+(dark), per ADR 0010. Both themes invented, not inverted (ADR 0005).
 
-| Token | OSM light | OSM dark | Geetdle light | Geetdle dark |
-|-------|-----------|----------|---------------|--------------|
-| `--paper` | `#efe7d6` | `#15120d` | `#faf5ff` | `#0a0118` |
-| `--surface` | `#f8f2e4` | `#1d1811` | `#fdf4ff` | `#1a0a2e` |
-| `--ink` | `#241d12` | `#ece4d5` | `#1a0033` | `#f5e6ff` |
-| `--muted` | `#574c39` | `#a0937f` | `#6b21a8` | `#c084fc` |
-| `--faint` | `#6a5e49` | `#8e8472` | `#9333ea` | `#a78bfa` |
-| `--rule` | `#d2c3a5` | `#322a1e` | `#e9d5ff` | `#2e1065` |
-| `--accent` | `#8c2b1c` | `#db6a4a` | `#db2777` | `#f472b6` |
-| `--accent-2` | — | — | `#059669` | `#34d399` |
-| `--accent-soft` | `#e6d6bc` | `#2a201a` | `#fce7f3` | `#4a044e` |
-| `--accent-ink` | — | — | `#ffffff` | `#0a0118` |
-| `--display-family` | Fraunces | — | Poppins | — |
-| `--body-family` | Newsreader | — | Inter | — |
-| `--mono-family` | JetBrains Mono | — | JetBrains Mono | — |
+| Token | OSM light | OSM dark | Geetdle **light** | Geetdle **dark** |
+|-------|-----------|----------|-------------------|------------------|
+| `--paper` | `#efe7d6` | `#15120d` | `#FAF1DC` | `#171011` |
+| `--surface` | `#f8f2e4` | `#1d1811` | `#FFFBF0` | `#23191A` |
+| `--surface-2` | — | — | `#F1E2C4` | `#2F2324` |
+| `--ink` | `#241d12` | `#ece4d5` | `#2A1412` | `#F8EFE0` |
+| `--muted` | `#574c39` | `#a0937f` | `#7A5A4E` | `#CDB8A4` |
+| `--faint` | `#6a5e49` | `#8e8472` | `#7C6456` | `#A08D7E` |
+| `--rule` | `#d2c3a5` | `#322a1e` | `#E7D6B8` | `#3B2D2A` |
+| `--accent` (brand/CTA/focus) | `#8c2b1c` | `#db6a4a` | `#D61E6B` | `#FF3D7F` |
+| `--accent-ink` | — | — | `#FFFFFF` | `#1C0910` |
+| `--accent-soft` | `#e6d6bc` | `#2a201a` | `#FBE0EC` | `#3A1322` |
+| `--display-family` | Fraunces | — | Bricolage Grotesque | — |
+| `--body-family` | Newsreader | — | Hanken Grotesk | — |
+| `--mono-family` | JetBrains Mono | — | Space Mono | — |
+| `--deva-family` | — | — | Mukta | — |
 
-**Color story:**
-- **Light theme:** Soft lavender paper (`#faf5ff`) with hot pink accent (`#db2777`), 
-  evoking hand-painted vintage Bollywood posters with electric marquee lights
-- **Dark theme:** Deep purple void (`#0a0118`) with pink accent (`#f472b6`), 
-  like Mumbai night streets with neon cinema signs and monsoon reflections
-- **Emerald green** as secondary accent for variety and energy
-- **Purple as base** instead of OSM's warm browns — completely distinct identity
+### Brand warm + feedback + chrome tokens
 
-### Bridge + charts
+| Token | Light | Dark | Role |
+|-------|-------|------|------|
+| `--saffron` | `#E09A1E` | `#FFB627` | Marigold glow, marquee trim, **"close" feedback tile** |
+| `--saffron-ink` | `#3A2606` | `#2A1A04` | Text on saffron |
+| `--gold` | `#B8860B` | `#E7B24A` | "Now Showing" ribbon, ★ stars, hairline trim |
+| `--success` (exact) | `#1F9D57` | `#3FD98A` | Exact-match tile |
+| `--success-ink` | `#FFFFFF` | `#06251A` | Text on success |
+| `--partial` (close) | `#E09A1E` | `#FFB627` | = `--saffron`; close-match tile |
+| `--partial-weak` (weak) | `#F0DBA8` | `#6E5524` | Looser-match tile (same decade / genre-family) |
+| `--partial-weak-ink` | `#6A5216` | `#FFE0A0` | Text on weak tile |
+| `--wrong` | `#ECE0CB` | `#2C2322` | Wrong tile — warm slate, **never alarming red** |
+| `--wrong-ink` | `#6A5A48` | `#BCA998` | Text on wrong |
+| `--bulb-on` | `#E8902E` | `#FFC456` | Lit marquee bulb |
+| `--bulb-off` | `#D9C9AC` | `#5A4630` | Dim marquee bulb |
+| `--art-op` | `0.28` | `0.44` | Backdrop still opacity — the one "how present" knob |
+
+### shadcn / chart bridge
 
 | Token | Light | Dark |
 |-------|-------|------|
 | `--background` / `--foreground` | paper / ink | paper / ink |
 | `--primary` / `--primary-foreground` | accent / accent-ink | accent / accent-ink |
-| `--secondary` / `--secondary-foreground` | accent-soft / ink | accent-soft / ink |
+| `--secondary` / `--secondary-foreground` | surface / ink | surface / ink |
 | `--muted-foreground` | muted | muted |
-| `--success` | `#059669` | `#34d399` |
-| `--partial` | `#f59e0b` | `#fbbf24` |
-| `--wrong` | `#6b7280` | `#4b5563` |
-| `--destructive` | `#dc2626` | `#f87171` |
-| `--border` / `--input` / `--ring` | rule / rule / accent | same |
+| `--destructive` | `#C23B2E` | `#E8684F` (warm, not fire-red) |
+| `--border` / `--input` / `--ring` | rule / rule / accent | rule / rule / accent |
+| `--chart-1..5` | accent, success, saffron, gold, ink | same roles |
 
-**Radius:** `0.5rem` — more pronounced roundness for a softer, more playful feel 
-that contrasts with OSM's sharper editorial aesthetic.
+**Radius:** `--radius: 0.875rem` (marquee/cards 12–18px, tiles ~8px). Soft but
+not toy — a ticket stub, not a bubble.
+
+## Backdrop system (the bold risk)
+
+- A rotating **film still** fills the whole header band behind the marquee.
+- **Burnt into the velvet:** `filter: saturate() sepia() brightness()` (warm
+  duotone) + `mask-image` radial vignette so every edge feathers into `--paper` —
+  no hard photo rectangle. Opacity driven by `--art-op`.
+- **Two stacked layers crossfade** (≈1.4s). In the live game the pick is
+  **deterministic per puzzle #** (everyone sees the same backdrop that day), not a
+  timer; the mockup uses a 10s timer only to preview the set. Static under
+  `prefers-reduced-motion`.
+- A faint mono **credit line** under the marquee names the film.
+- **Assets:** `public/games/geetdle/bg/*.{jpg,png}` (7 to start: DDLJ, Jab We Met,
+  Sholay, Dil Se, Dil Chahta Hai, Lagaan, ZNMD). Served via a small manifest so
+  adding a film is data, not code.
+- **Licensing:** these are studio stills on a public deploy — cleared-use is the
+  project owner's call. The layer is designed so a still can be swapped/removed
+  with no code change (manifest + `--art-op`).
+
+## Layout
+
+- **Hero:** lit marquee (गीतdle lockup, ★ Now Showing ribbon, top/bottom bulb
+  rails) over the burnt backdrop; mono sub-line (puzzle #, guesses, "Housefull
+  since 2026"); one **contextual dialogue** line with attribution; a primary
+  **"Play today's गीत ↓"** CTA that smooth-scrolls to the board.
+- **Legend:** always-visible colour key (exact / close / weak / wrong / ↑↓).
+- **Possibilities = a button → modal**, placed **above** the board:
+  "View possible गीत · N left" opens a dialog with (a) an **axis tracker** (5
+  progress bars: Genre / Year / Director / Singers / Movie) and (b) a
+  **candidate shortlist** (actual songs with popularity ★ + per-row Guess) once
+  the field is small. Esc / backdrop / ✕ to close. (Radix Dialog — already a dep.)
+- **Board:** filmstrip **reel** with sprocket rails; each guess is a **ticket-stub
+  row** (perforation spine, mono frame number) with a 5-tile feedback grid
+  (Music Dir · Singer(s) · Year · Movie · Genre), category label inside each tile.
+- **Mobile:** same attitude reflowed — shorter hero band, tiles 2-up, modal full-ish.
+
+## Contextual dialogue catalog
+
+Real, iconic dialogues mapped to game state (rotate 3–5 per state on repeat
+visits). Shown with a faint attribution line (film · year · actor).
+
+| State | Line | Film · Year · Actor |
+|-------|------|---------------------|
+| First visit | Ek baar jo maine commitment kar di… | Wanted · 2009 · Salman Khan |
+| Mid-game | Picture abhi baaki hai mere dost. | Om Shanti Om · 2007 · Shah Rukh Khan |
+| Getting warm | Kisi cheez ko dil se chaaho, toh poori kaaynaat… | Om Shanti Om · 2007 · Shah Rukh Khan |
+| Win | Mogambo khush hua. | Mr. India · 1987 · Amrish Puri |
+| Clutch win | How's the josh? High, sir! | Uri · 2019 · Vicky Kaushal |
+| Loss | Haar ke jeetne wale ko baazigar kehte hain. | Baazigar · 1993 · Shah Rukh Khan |
+| Gave up | Kitne aadmi the? | Sholay · 1975 · Amjad Khan (Gabbar) |
+| Streak | Main jahaan khada ho jaata hoon, line wahin se shuru hoti hai. | Kaalia · 1981 · Amitabh Bachchan |
+
+**Bench** (same tier, for rotation): Mere paas maa hai (Deewaar), Jaa Simran…
+(DDLJ), Bade bade deshon mein… (DDLJ), All is well (3 Idiots), Don ko pakadna…
+(Don), Tareekh pe tareekh (Damini), Babumoshai, zindagi badi honi chahiye…
+(Anand).
+
+> **Spelling lock:** romanised Hindi varies by source. Lock each line's spelling
+> against official subtitles before it ships on-screen. Catalog lives in a
+> versioned content file, not inline strings.
 
 ## Motion
 
-- **Hero:** Gentle fade-in for daily puzzle reveal; category tiles slide up 
-  sequentially (50ms stagger)
-- **Guess submission:** Tile flips with 200ms ease for feedback reveal 
-  (green/yellow/gray)
-- **Song reveal:** Song title + poster fade in together before tiles (150ms)
-- **Poster reveal:** Poster fades in at guess threshold with soft scale (0.95 → 1)
-- **Reduced motion:** Instant tile reveal, no stagger, no scale
+- **Hero:** marquee bulbs chase (staggered); wordmark settles on load.
+- **Backdrop:** 1.4s crossfade between stills.
+- **Scroll:** "Play" CTA smooth-scrolls to the board.
+- **Guess:** tile feedback reveal (existing flip/stagger kept).
+- **Modal:** 0.18s pop.
+- **Reduced motion:** bulbs hold a static lit pattern, no crossfade, no chase, no
+  scroll animation, no tile stagger — all gated on `prefers-reduced-motion`.
 
-## Layout notes
+## Iconography
 
-1. **Hub:** `GEETDLE` wordmark → tagline → daily puzzle number → PLAY
-2. **Game board:**
-   - **Each guess row:** Song title + thumbnail → Category tiles
-   - Category columns: Music Director | Singer(s) | Year | Movie | Language | Genre
-   - Guess input: Autocomplete search with song titles
-   - Feedback tiles: 🟩 exact match, 🟨 partial/close, ⬜ wrong (↑↓ for year)
-   - Full poster reveals after X guesses (e.g., 3 or 5)
-3. **Chrome:** Game mark + daily streak; ThemeToggle; link to All Games
-4. **Share results:** Emoji grid copy-to-clipboard with puzzle number
-5. **Atmosphere:** Purple-to-pink gradient overlay in light; deep purple-to-magenta 
-   in dark; subtle noise texture for film grain feel
+`lucide-react` throughout. Indicative mapping: Play → `Play`; possibilities list
+→ `ListOrdered` / `LayoutList`; guesses/ticket → `Ticket`; close → `X`; sign-in
+stays the shared `<AuthButton/>`. **No emoji in shipped UI.**
 
-## Game mechanics (product note)
+## What stays (behaviour, not look)
 
-- Daily puzzle rotation from `songs.json`
-- Categories shown from start (no hidden info)
-- Unlimited guesses OR 6-guess hard mode (future)
-- Autocomplete input for song titles (fuzzy match)
-- **Each guess shows: Song title + thumbnail before category tiles**
-- Share results as emoji grid (🟩🟨⬜ pattern)
-- Poster metadata: use YouTube thumbnail from dataset
-
-## Data structure
-
-Song schema:
-```typescript
-{
-  song_title: string;
-  movie: string;
-  music_director: string;
-  singers: string; // comma-separated
-  year: number;
-  language: string;
-  genre: string;
-  youtube_url: string;
-  popularity_score?: number;
-}
-```
-
-Match logic:
-- **Music Director:** exact match (case-insensitive)
-- **Singer(s):** partial match if any singer matches
-- **Year:** exact = 🟩, ±1 = 🟨 with ↑↓, else ⬜ with ↑↓
-- **Movie:** exact match
-- **Language:** exact match
-- **Genre:** exact match
-
-## Name etymology
-
-**Geetdle** = "Geet" (गीत, Hindi for "song") + "-dle" (daily puzzle suffix)
-Pronunciation: GEET-dle (like "Wordle" but with "geet")
+Server-authoritative scoring + hint gating; signed-in progress + archive badges;
+5-category board; two amber tiers; fuzzy autocomplete; possibility filter math;
+hybrid anonymous/auth play. This revamp changes presentation, not the rules.

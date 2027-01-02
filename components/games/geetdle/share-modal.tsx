@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
 
 interface ShareModalProps {
   /** Shown in the preview — no link, so the matrix stays the focus. */
@@ -90,9 +91,15 @@ export function ShareModal({ displayText, shareText, onClose }: ShareModalProps)
           </button>
           <button
             onClick={handleCopy}
-            className="flex-1 rounded-full border border-rule px-4 py-3 text-sm font-semibold text-ink transition-all hover:bg-surface active:scale-[0.98]"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-rule px-4 py-3 text-sm font-semibold text-ink transition-all hover:bg-surface active:scale-[0.98]"
           >
-            {copied ? "✓ Copied" : "Copy"}
+            {copied ? (
+              <>
+                <Check className="gd-ic" aria-hidden /> Copied
+              </>
+            ) : (
+              "Copy"
+            )}
           </button>
           <button
             onClick={onClose}
