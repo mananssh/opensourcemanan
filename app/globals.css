@@ -462,7 +462,7 @@ html.dark .vertical-games .arcd-art {
    --wrong-ink: #6A5A48;
    --bulb-on: #E8902E;
    --bulb-off: #D9C9AC;
-   --art-op: 0.28;
+   --art-op: 0.42;
    --chart-1: #D61E6B;
    --chart-2: #1F9D57;
    --chart-3: #E09A1E;
@@ -521,7 +521,7 @@ html.dark .vertical-games .arcd-art {
    --wrong-ink: #BCA998;
    --bulb-on: #FFC456;
    --bulb-off: #5A4630;
-   --art-op: 0.44;
+   --art-op: 0.62;
    --chart-1: #FF3D7F;
    --chart-2: #3FD98A;
    --chart-3: #FFB627;
@@ -699,10 +699,15 @@ html.dark .vertical-games .arcd-art {
  .vertical-geetdle .gd-art {
    position: absolute; inset: 0; z-index: 0; pointer-events: none;
    background-position: center 42%; background-size: cover; background-repeat: no-repeat;
-   filter: saturate(0.85) sepia(0.4) brightness(0.74) contrast(1.03);
+   /* light default: barely darkened so the still actually reads on cream */
+   filter: saturate(0.95) sepia(0.26) brightness(1.02) contrast(1.02);
    opacity: var(--art-op);
-   -webkit-mask-image: radial-gradient(120% 115% at 50% 46%, #000 0%, #000 52%, transparent 90%);
-           mask-image: radial-gradient(120% 115% at 50% 46%, #000 0%, #000 52%, transparent 90%);
+   -webkit-mask-image: radial-gradient(125% 120% at 50% 44%, #000 0%, #000 62%, transparent 92%);
+           mask-image: radial-gradient(125% 120% at 50% 44%, #000 0%, #000 62%, transparent 92%);
+ }
+ /* dark: keep it warm but clearly visible — far less darkening than before */
+ html.dark .vertical-geetdle .gd-art {
+   filter: saturate(0.9) sepia(0.32) brightness(0.95) contrast(1.03);
  }
  .vertical-geetdle .gd-hero > * { position: relative; z-index: 1; }
 
