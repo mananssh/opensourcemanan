@@ -709,7 +709,10 @@ html.dark .vertical-games .arcd-art {
  html.dark .vertical-geetdle .gd-art {
    filter: saturate(0.9) sepia(0.32) brightness(0.95) contrast(1.03);
  }
- .vertical-geetdle .gd-hero > * { position: relative; z-index: 1; }
+ /* Lift hero content above the backdrop — but NOT `.gd-art` itself, or this
+    equal-specificity rule (later in source) would override its absolute
+    positioning and collapse the backdrop layer to 0×0. */
+ .vertical-geetdle .gd-hero > *:not(.gd-art) { position: relative; z-index: 1; }
 
  .vertical-geetdle .gd-marquee {
    display: inline-block; position: relative; padding: 0.85rem 1.6rem 0.7rem; border-radius: 14px;
