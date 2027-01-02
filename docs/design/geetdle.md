@@ -126,8 +126,13 @@ not toy — a ticket stub, not a bubble.
 
 - A rotating **film still** fills the whole header band behind the marquee.
 - **Burnt into the velvet:** `filter: saturate() sepia() brightness()` (warm
-  duotone) + `mask-image` radial vignette so every edge feathers into `--paper` —
-  no hard photo rectangle. Opacity driven by `--art-op`.
+  duotone — dark mode darkens to `brightness(0.74)`) + `mask-image` radial vignette
+  so every edge feathers into `--paper` — no hard photo rectangle. Opacity driven
+  by `--art-op`.
+- **Legibility veil:** a `.gd-hero::after` radial wash tinted toward `--paper`
+  (cream in light, near-black in dark) sits between the still and the text layer,
+  so the ink-coloured hero copy stays readable over any still in either theme
+  without lightening the image elsewhere.
 - **Two stacked layers crossfade** (≈1.4s). In the live game the pick is
   **deterministic per puzzle #** (everyone sees the same backdrop that day), not a
   timer; the mockup uses a 10s timer only to preview the set. Static under
@@ -149,7 +154,9 @@ not toy — a ticket stub, not a bubble.
 - **Legend:** always-visible colour key (exact / close / weak / wrong / ↑↓).
 - **Possibilities = a button → modal**, placed **above** the board:
   "View possible गीत · N left" opens a dialog with (a) an **axis tracker** (5
-  progress bars: Genre / Year / Director / Singers / Movie) and (b) a
+  progress bars: Genre / Year / Director / Singers / Movie), each row **tap-to-expand**
+  into the still-possible values for that clue (chips, "+N more" reveal, year as a
+  range) — click-driven so it's identical on phone and laptop, no hover — and (b) a
   **candidate shortlist** (actual songs with popularity ★ + per-row Guess) once
   the field is small. Esc / backdrop / ✕ to close. (Radix Dialog — already a dep.)
 - **Board:** filmstrip **reel** with sprocket rails; each guess is a **ticket-stub
