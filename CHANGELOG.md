@@ -2,6 +2,14 @@
 
 ## 2027-01-02
 
+- **11:26 · `a418e38` · fix:** Geetdle — stop the marquee backdrop layer collapsing to 0×0 (was invisible)
+  The film-still backdrop never actually showed: `.gd-hero > *` (which lifts hero
+  content above the backdrop) has the same specificity as `.gd-art` but comes
+  later in the stylesheet, so it overrode the art layer's `position: absolute` with
+  `position: relative` — collapsing it to 0×0 with no painted area. The image and
+  opacity were fine all along. Excluding `.gd-art` from that rule
+  (`.gd-hero > *:not(.gd-art)`) keeps the layer absolutely positioned, so the daily
+  still now renders behind the marquee.
 - **11:19 · `7cf4580` · fix:** Geetdle — make the marquee film-still backdrop actually visible
   The burnt-in backdrop was darkened so heavily (one shared filter, `brightness(0.74)`)
   that on the dark canvas it vanished into the velvet. Split the treatment per
