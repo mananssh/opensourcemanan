@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ListOrdered, X } from "lucide-react";
+import { ChevronDown, ListOrdered, X } from "lucide-react";
 import type { CatalogSong, CategoryKey } from "@/lib/games/geetdle/types";
 import { summarizePossibilities } from "@/lib/games/geetdle/rules";
 
@@ -27,12 +27,60 @@ const AXES: { key: CategoryKey; label: string }[] = [
   { key: "movie", label: "Movie" },
 ];
 
+/** Above this many chips, collapse the tail behind a "+N more" toggle. */
+const VALUE_CAP = 14;
+
 function Stars({ n }: { n: number }) {
   return (
     <span className="gd-stars" aria-label={`popularity ${n} of 5`}>
       {"★".repeat(n)}
       {"☆".repeat(5 - n)}
     </span>
+  );
+}
+
+/**
+ * The still-possible values for one clue, as tappable-free chips. Long lists
+ * collapse to the first {@link VALUE_CAP} with a "+N more" reveal; year shows a
+ * compact range instead of dozens of chips. Click-driven — no hover anywhere,
+ * so it works the same on phone and laptop.
+ */
+function ExpandableChips({ cat, values }: { cat: CategoryKey; values: string[] }) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (values.length === 0) {
+    return <p className="gd-ax-empty">— nothing ruled in yet</p>;
+  }
+  if (cat === "year" && values.length > 6) {
+    return (
+      <div className="gd-ax-values">
+        <span className="gd-chip">
+          {values[0]}–{values[values.length - 1]} · {values.length} years
+        </span>
+      </div>
+    );
+  }
+
+  const overCap = values.length > VALUE_CAP;
+  const shown = expanded || !overCap ? values : values.slice(0, VALUE_CAP);
+  return (
+    <div className="gd-ax-values">
+      {shown.map((v) => (
+        <span key={v} className="gd-chip">
+          {v}
+        </span>
+      ))}
+      {overCap && (
+        <button
+          type="button"
+          className="gd-chip more"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((e) => !e)}
+        >
+          {expanded ? "Show less" : `+${values.length - VALUE_CAP} more`}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -43,6 +91,8 @@ export function PossibilitiesModal({
   disabled = false,
 }: PossibilitiesModalProps) {
   const [open, setOpen] = useState(false);
+  // Which clue's still-possible values are expanded (accordion: one at a time).
+  const [openAxis, setOpenAxis] = useState<CategoryKey | null>(null);
 
   const remSumm = useMemo(() => summarizePossibilities(remaining), [remaining]);
   const totalSumm = useMemo(() => summarizePossibilities(total), [total]);
@@ -93,7 +143,10 @@ export function PossibilitiesModal({
             </button>
           </Dialog.Close>
 
-          {/* Axis tracker — how narrowed each clue is */}
+          {/* Axis tracker — how narrowed each clue is; tap a row to list what's left */}
+          <p className="gd-modal-hint">
+            <b>Tap a clue</b> to see which values are still in play.
+          </p>
           <div className="gd-axis">
             {AXES.map(({ key, label }) => {
               const rem = remSumm.byCategory[key];
@@ -112,13 +165,25 @@ export function PossibilitiesModal({
               } else {
                 status = `${rem.length} of ${all.length}`;
               }
+              const isOpen = openAxis === key;
               return (
-                <div key={key} className={`gd-ax${done ? " done" : ""}`}>
-                  <span className="gd-lbl">{label}</span>
-                  <div className="gd-track">
-                    <div className="gd-fill" style={{ width: `${fill}%` }} />
-                  </div>
-                  <span className="gd-st">{status}</span>
+                <div key={key} className="gd-ax-item">
+                  <button
+                    type="button"
+                    className={`gd-ax${done ? " done" : ""}`}
+                    aria-expanded={isOpen}
+                    onClick={() =>
+                      setOpenAxis((cur) => (cur === key ? null : key))
+                    }
+                  >
+                    <span className="gd-lbl">{label}</span>
+                    <div className="gd-track">
+                      <div className="gd-fill" style={{ width: `${fill}%` }} />
+                    </div>
+                    <span className="gd-st">{status}</span>
+                    <ChevronDown className="gd-ax-chev" aria-hidden="true" />
+                  </button>
+                  {isOpen && <ExpandableChips cat={key} values={rem} />}
                 </div>
               );
             })}
