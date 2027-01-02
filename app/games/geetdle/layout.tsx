@@ -1,25 +1,33 @@
 import type { Metadata } from "next";
-import { Poppins, Inter, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Hanken_Grotesk, Space_Mono, Mukta } from "next/font/google";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AuthButton } from "@/components/auth-button";
 
-const poppins = Poppins({
+const bricolage = Bricolage_Grotesque({
+  weight: ["600", "700", "800"],
+  subsets: ["latin"],
+  variable: "--font-bricolage",
+  display: "swap",
+});
+
+const hanken = Hanken_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-hanken",
+  display: "swap",
+});
+
+const spaceMono = Space_Mono({
   weight: ["400", "700"],
   subsets: ["latin"],
-  variable: "--font-poppins",
+  variable: "--font-space-mono",
   display: "swap",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter-geetdle",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
+const mukta = Mukta({
+  weight: ["600", "700"],
+  subsets: ["devanagari", "latin"],
+  variable: "--font-mukta",
   display: "swap",
 });
 
@@ -41,16 +49,18 @@ export default function GeetdleLayout({
 }) {
   return (
     <div
-      className={`vertical-geetdle ${poppins.variable} ${inter.variable} ${jetbrainsMono.variable} flex min-h-screen flex-col`}
+      className={`vertical-geetdle ${bricolage.variable} ${hanken.variable} ${spaceMono.variable} ${mukta.variable} flex min-h-screen flex-col`}
     >
       <header className="sticky top-0 z-40 border-b border-rule bg-paper/80 backdrop-blur-xl supports-[backdrop-filter]:bg-paper/70">
         <div className="container mx-auto flex h-16 items-center justify-between px-5">
           <Link
             href="/games/geetdle"
-            className="geetdle-wordmark text-xl tracking-tight text-ink transition-opacity hover:opacity-70"
+            className="geetdle-wordmark text-2xl tracking-tight transition-opacity hover:opacity-70"
             style={{ fontFamily: "var(--display-family)" }}
+            aria-label="Geetdle home"
           >
-            GEETDLE
+            <span className="geetdle-deva text-ink">गीत</span>
+            <span className="geetdle-en">dle</span>
           </Link>
 
           <div className="flex items-center gap-5">
@@ -90,9 +100,7 @@ export default function GeetdleLayout({
               OSM
             </Link>
           </p>
-          <p className="tracking-wide">
-            A NEW BOLLYWOOD SONG EVERY DAY
-          </p>
+          <p className="tracking-wide">A NEW BOLLYWOOD गीत EVERY DAY</p>
         </div>
       </footer>
     </div>

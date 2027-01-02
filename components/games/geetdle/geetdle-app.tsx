@@ -12,11 +12,13 @@ import {
   generateShareText,
   getPuzzleNumber,
   remainingPossibilities,
-  summarizePossibilities,
 } from "@/lib/games/geetdle/rules";
+import type { DialogueState } from "@/lib/games/geetdle/dialogue";
 import { GameBoard } from "./game-board";
 import { GuessInput } from "./guess-input";
 import { ShareModal } from "./share-modal";
+import { MarqueeHero } from "./marquee-hero";
+import { PossibilitiesModal } from "./possibilities-modal";
 
 type GuessResponse = {
   guessTitle: string;
@@ -32,6 +34,8 @@ type GuessResponse = {
 
 const MAX_GUESSES = 8;
 const SHARE_URL = "https://mananssh.com/games/geetdle";
+/** A small count of remaining songs means the player is closing in. */
+const WARM_THRESHOLD = 5;
 /** Bump when the saved shape changes — v2 stores each guess's full song. */
 const STORAGE_VERSION = "v2";
 
@@ -135,11 +139,21 @@ export function GeetdleApp({
     }
   }, [hydrated, storageKey, guesses, isWon, isLost, gaveUp, posterUrl, audioUrl, answer, phase]);
 
-  // Narrow the catalog by every guess so far → the hover "Possibilities" panel.
-  const possibilities = useMemo(() => {
+  // The catalog songs still consistent with every guess so far — powers the
+  // "Possibilities" modal (axis tracker + candidate shortlist).
+  const remaining = useMemo(() => {
     if (catalog.length === 0 || guesses.length === 0) return null;
-    return summarizePossibilities(remainingPossibilities(catalog, guesses));
+    return remainingPossibilities(catalog, guesses);
   }, [catalog, guesses]);
+
+  // Which contextual dialogue line to show under the marquee.
+  const dialogueState: DialogueState = useMemo(() => {
+    if (isWon) return guesses.length >= MAX_GUESSES ? "clutch" : "win";
+    if (isLost) return gaveUp ? "gaveup" : "loss";
+    if (guesses.length === 0) return "first";
+    if (remaining !== null && remaining.length <= WARM_THRESHOLD) return "warm";
+    return "mid";
+  }, [isWon, isLost, gaveUp, guesses.length, remaining]);
 
   const handleShare = () => setShowShare(true);
 
@@ -221,60 +235,44 @@ export function GeetdleApp({
     }
   };
 
+  const ended = isWon || isLost;
+  const showPossibilities = !ended && !!remaining && catalog.length > 0;
+
   return (
     <div className="container mx-auto px-5 py-10">
       <div className="mx-auto max-w-3xl">
-        {/* Slim hero — brand + puzzle number (the old "Play" gate is gone). */}
-        <div className="mb-8 flex items-end justify-between">
-          <div>
-            <p
-              className="text-xs tracking-[0.2em] text-faint"
-              style={{ fontFamily: "var(--mono-family)" }}
-            >
-              {archive ? `ARCHIVE · PUZZLE #${puzzleNumber}` : `DAILY · PUZZLE #${puzzleNumber}`}
-            </p>
-            <h1
-              className="geetdle-wordmark mt-1 text-4xl text-ink sm:text-5xl"
-              style={{ fontFamily: "var(--display-family)" }}
-            >
-              GEETDLE
-            </h1>
-            <p
-              className="mt-2 text-sm text-muted"
-              style={{ fontFamily: "var(--mono-family)" }}
-            >
-              {Math.min(guesses.length, MAX_GUESSES)} / {MAX_GUESSES} GUESSES
-            </p>
-            {archive && (
-              <Link
-                href="/games/geetdle"
-                className="mt-2 inline-block text-xs text-muted transition-colors hover:text-ink"
-              >
-                ← Today&apos;s puzzle
-              </Link>
-            )}
-          </div>
-
-          {(isWon || isLost) && (
-            <button
-              onClick={handleShare}
-              className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink transition-all hover:opacity-90 active:scale-[0.98]"
-            >
-              Share results
-            </button>
-          )}
-        </div>
-
-        <GameBoard
-          guesses={guesses}
-          posterUrl={posterUrl}
-          audioUrl={audioUrl}
-          isWon={isWon}
-          isLost={isLost}
-          possibilities={possibilities}
+        <MarqueeHero
+          puzzleNumber={puzzleNumber}
+          guessCount={Math.min(guesses.length, MAX_GUESSES)}
+          maxGuesses={MAX_GUESSES}
+          archive={archive}
+          dialogueState={dialogueState}
+          seed={guesses.length}
+          showPlay={!ended}
         />
 
-        {!isWon && !isLost && (
+        <div id="gd-game" className="scroll-mt-20">
+          {showPossibilities && remaining && (
+            <div className="mb-5 text-center">
+              <PossibilitiesModal
+                remaining={remaining}
+                total={catalog}
+                onPick={handleGuess}
+                disabled={submitting}
+              />
+            </div>
+          )}
+
+          <GameBoard
+            guesses={guesses}
+            posterUrl={posterUrl}
+            audioUrl={audioUrl}
+            isWon={isWon}
+            isLost={isLost}
+          />
+        </div>
+
+        {!ended && (
           <div className="mt-8">
             <GuessInput
               catalog={catalog}
@@ -317,6 +315,12 @@ export function GeetdleApp({
               <p className="text-sm text-muted">
                 {answer.movie} · {answer.year}
               </p>
+              <button
+                onClick={handleShare}
+                className="mt-6 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-ink transition-all hover:opacity-90 active:scale-[0.98]"
+              >
+                Share results
+              </button>
             </div>
           </div>
         )}
@@ -342,6 +346,12 @@ export function GeetdleApp({
               <p className="mt-4 text-sm text-faint">
                 Come back tomorrow for a new puzzle.
               </p>
+              <button
+                onClick={handleShare}
+                className="mt-6 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-ink transition-all hover:opacity-90 active:scale-[0.98]"
+              >
+                Share results
+              </button>
             </div>
           </div>
         )}

@@ -1,17 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Play, Pause } from "lucide-react";
 import type {
   Guess,
   CategoryKey,
   CategoryFeedback,
 } from "@/lib/games/geetdle/types";
 import Image from "next/image";
-
-type Possibilities = {
-  count: number;
-  byCategory: Record<CategoryKey, string[]>;
-};
 
 interface GameBoardProps {
   guesses: Guess[];
@@ -21,8 +17,6 @@ interface GameBoardProps {
   audioUrl: string | null;
   isWon: boolean;
   isLost?: boolean;
-  /** Narrowed candidates from all guesses so far (null until the catalog loads). */
-  possibilities?: Possibilities | null;
 }
 
 /** How many seconds of the track the preview hint plays before stopping. */
@@ -61,9 +55,11 @@ function AudioPreview({ src }: { src: string }) {
         onClick={toggle}
         className="inline-flex items-center gap-2.5 rounded-full border border-rule bg-surface px-6 py-3 text-sm font-semibold text-ink transition-all hover:opacity-80 active:scale-[0.98]"
       >
-        <span aria-hidden className="text-base leading-none">
-          {playing ? "⏸" : "▶"}
-        </span>
+        {playing ? (
+          <Pause className="gd-ic" aria-hidden />
+        ) : (
+          <Play className="gd-ic" aria-hidden />
+        )}
         {playing ? "Pause preview" : "Play preview"}
       </button>
     </div>
@@ -95,19 +91,11 @@ const EXAMPLE_FEEDBACK: CategoryFeedback[] = [
   { category: "genre", state: "exact", value: "Romantic" },
 ];
 
-/** One feedback tile. `onHover` drives the Possibilities panel. */
-function Tile({
-  fb,
-  onHover,
-}: {
-  fb: CategoryFeedback;
-  onHover?: (cat: CategoryKey | null) => void;
-}) {
+/** One feedback tile. */
+function Tile({ fb }: { fb: CategoryFeedback }) {
   return (
     <div
       className={`category-tile flex min-h-[64px] flex-col items-center justify-center gap-0.5 p-2.5 text-center text-xs font-medium leading-snug ${fb.state}`}
-      onMouseEnter={onHover ? () => onHover(fb.category) : undefined}
-      onMouseLeave={onHover ? () => onHover(null) : undefined}
     >
       <span
         className="text-[9px] uppercase leading-none tracking-[0.1em] opacity-60 sm:hidden"
@@ -125,7 +113,7 @@ function Tile({
   );
 }
 
-/** Legend explaining the tile colours and the new fuzzy-match rules. */
+/** Legend explaining the tile colours and the fuzzy-match rules. */
 function CluesLegend() {
   return (
     <details className="geetdle-legend rounded-2xl border border-rule bg-surface/60 open:bg-surface">
@@ -166,127 +154,11 @@ function CluesLegend() {
             <strong className="text-ink">Movie</strong> — exact match only.
           </p>
           <p className="pt-1 text-faint">
-            Tip: once you’ve guessed, hover a clue to see which songs are still
-            possible.
+            Tip: open “View possible गीत” to see which songs are still in play.
           </p>
         </div>
       </div>
     </details>
-  );
-}
-
-/** How many chips a category shows before the "+N more" expander kicks in. */
-const VALUE_CAP = 12;
-
-/**
- * The still-possible values for one category. Long lists collapse to the first
- * {@link VALUE_CAP} with a clickable "+N more" that reveals the rest (inside a
- * scroll box so a big list — e.g. every possible movie — never runs off-screen).
- * Year keeps its compact range summary. Mount is keyed by category upstream, so
- * switching clues resets the expansion.
- */
-function ExpandableValues({ cat, values }: { cat: CategoryKey; values: string[] }) {
-  const [expanded, setExpanded] = useState(false);
-
-  if (values.length === 0) return <span className="text-faint">—</span>;
-
-  // Year is a continuous range — a span reads better than dozens of chips.
-  if (cat === "year" && values.length > 6) {
-    return (
-      <span className="possibility-chip">
-        {values[0]}–{values[values.length - 1]} · {values.length} years
-      </span>
-    );
-  }
-
-  const overCap = values.length > VALUE_CAP;
-  const shown = expanded || !overCap ? values : values.slice(0, VALUE_CAP);
-
-  return (
-    <div
-      className={`flex flex-wrap gap-1.5 ${
-        expanded ? "max-h-56 overflow-y-auto pr-1" : ""
-      }`}
-    >
-      {shown.map((v) => (
-        <span key={v} className="possibility-chip">
-          {v}
-        </span>
-      ))}
-      {overCap && (
-        <button
-          type="button"
-          onClick={() => setExpanded((e) => !e)}
-          aria-expanded={expanded}
-          className="possibility-chip more interactive"
-        >
-          {expanded ? "Show less" : `+${values.length - VALUE_CAP} more`}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** Stumple-style "what's still possible" panel, driven by hovering a clue. */
-function PossibilitiesPanel({
-  possibilities,
-  hovered,
-  setHovered,
-}: {
-  possibilities: Possibilities;
-  hovered: CategoryKey | null;
-  setHovered: (c: CategoryKey | null) => void;
-}) {
-  const active = hovered;
-  return (
-    <div className="geetdle-possibilities rounded-2xl border border-rule bg-surface p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <h3
-          className="text-[10px] uppercase tracking-[0.15em] text-faint"
-          style={{ fontFamily: "var(--mono-family)" }}
-        >
-          Possibilities
-        </h3>
-        <span className="possibility-count">
-          {possibilities.count.toLocaleString()} song
-          {possibilities.count === 1 ? "" : "s"} still possible
-        </span>
-      </div>
-
-      {active ? (
-        <div>
-          <p
-            className="mb-2 text-[10px] uppercase tracking-[0.12em] text-muted"
-            style={{ fontFamily: "var(--mono-family)" }}
-          >
-            {CATEGORY_LABELS[active]}
-          </p>
-          <ExpandableValues
-            key={active}
-            cat={active}
-            values={possibilities.byCategory[active]}
-          />
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-1.5">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onMouseEnter={() => setHovered(cat)}
-              onMouseLeave={() => setHovered(null)}
-              onClick={() => setHovered(cat)}
-              className="possibility-chip interactive"
-            >
-              {CATEGORY_LABELS[cat]} · {possibilities.byCategory[cat].length}
-            </button>
-          ))}
-        </div>
-      )}
-      <p className="mt-3 text-xs text-faint">
-        Hover a clue above (or a chip here) to see what’s left.
-      </p>
-    </div>
   );
 }
 
@@ -296,30 +168,21 @@ export function GameBoard({
   audioUrl,
   isWon,
   isLost = false,
-  possibilities = null,
 }: GameBoardProps) {
-  const [hovered, setHovered] = useState<CategoryKey | null>(null);
   const playing = !isWon && !isLost;
-  const showPossibilities = playing && guesses.length > 0 && !!possibilities;
 
   return (
     <div className="space-y-5">
       {/* Category Headers — hidden on mobile; each tile carries its own label there */}
       <div className="hidden grid-cols-5 gap-2 sm:grid">
         {CATEGORIES.map((cat) => (
-          <button
+          <span
             key={cat}
-            type="button"
-            onMouseEnter={() => setHovered(cat)}
-            onMouseLeave={() => setHovered(null)}
-            onClick={() => setHovered((h) => (h === cat ? null : cat))}
-            className={`geetdle-col-head px-1 pb-1 text-center text-[10px] font-medium uppercase leading-tight tracking-[0.12em] transition-colors ${
-              hovered === cat ? "text-ink" : "text-faint"
-            }`}
+            className="px-1 pb-1 text-center text-[10px] font-medium uppercase leading-tight tracking-[0.12em] text-faint"
             style={{ fontFamily: "var(--mono-family)" }}
           >
             {CATEGORY_LABELS[cat]}
-          </button>
+          </span>
         ))}
       </div>
 
@@ -353,47 +216,36 @@ export function GameBoard({
               ))}
             </div>
             <p className="pl-9 text-xs text-faint">
-              Guess any Bollywood song — each guess is scored on these five clues.
+              Guess any Bollywood गीत — each guess is scored on these five clues.
             </p>
           </div>
           <CluesLegend />
         </div>
       ) : (
         <div className="space-y-5">
-          {guesses.map((guess, idx) => (
-            <div key={idx} className="space-y-2">
-              {/* Song Title Row - shown above category tiles */}
-              <div className="flex items-center gap-3">
-                <span
-                  className="w-6 shrink-0 text-xs text-faint"
-                  style={{ fontFamily: "var(--mono-family)" }}
-                >
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
-                <p
-                  className="truncate text-sm font-semibold text-ink"
-                  style={{ fontFamily: "var(--display-family)" }}
-                >
-                  {guess.song_title}
-                </p>
-              </div>
-
-              {/* Category Tiles Grid — 2 cols on mobile, 5 on desktop */}
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {guess.feedback.map((fb, fbIdx) => (
-                  <Tile key={fbIdx} fb={fb} onHover={setHovered} />
-                ))}
-              </div>
+          {/* Filmstrip reel of ticket-stub guess rows */}
+          <div className="gd-reel">
+            <div className="space-y-2.5">
+              {guesses.map((guess, idx) => (
+                <div key={idx} className="gd-ticket">
+                  <div className="gd-rownum">
+                    {String(idx + 1).padStart(2, "0")}
+                  </div>
+                  <p
+                    className="mb-2 truncate text-sm font-semibold text-ink"
+                    style={{ fontFamily: "var(--display-family)" }}
+                  >
+                    {guess.song_title}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    {guess.feedback.map((fb, fbIdx) => (
+                      <Tile key={fbIdx} fb={fb} />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-
-          {showPossibilities && (
-            <PossibilitiesPanel
-              possibilities={possibilities}
-              hovered={hovered}
-              setHovered={setHovered}
-            />
-          )}
+          </div>
 
           {playing && <CluesLegend />}
         </div>
